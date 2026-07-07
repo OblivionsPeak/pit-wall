@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pit Wall</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='pitwall.css') }}" />
+</head>
+<body>
+  <header class="bar">
+    <div class="title"><span class="dot" id="connDot"></span> PIT WALL</div>
+    <div class="status" id="connStatus">connecting…</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="cfg-btn" id="cfgBtn">Setup</button>
+  </header>
+
+  <div id="alerts" class="alerts"></div>
+
+  <main class="grid">
+    <section class="card span2">
+      <h2>Live</h2>
+      <div class="live-row">
+        <div class="big"><span id="speed">0</span><small>km/h</small></div>
+        <div class="big"><span id="gear">N</span><small>gear</small></div>
+        <div class="big"><span id="pos">–</span><small>P</small></div>
+        <div class="big"><span id="lap">0</span><small>lap</small></div>
+      </div>
+      <div class="bars">
+        <div class="bar-lbl">Throttle</div><div class="track"><div id="thr" class="fill grn"></div></div>
+        <div class="bar-lbl">Brake</div><div class="track"><div id="brk" class="fill red"></div></div>
+        <div class="bar-lbl">RPM</div><div class="track"><div id="rpm" class="fill amb"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Fuel</h2>
+      <div class="metric"><span id="fuelL" class="num">0.0</span><small>L in tank</small></div>
+      <div class="track big-track"><div id="fuelBar" class="fill blu"></div></div>
+      <div class="kv"><span>Laps of fuel</span><b id="fuelLaps">–</b></div>
+      <div class="kv"><span>vs plan</span><b id="fuelDelta">–</b></div>
+      <div class="kv"><span>Use / hr</span><b id="fuelHr">–</b></div>
+    </section>
+
+    <section class="card">
+      <h2>Pit window</h2>
+      <div class="metric"><span id="pitIn" class="num">–</span><small>laps to pit</small></div>
+      <div class="kv"><span>Current stint</span><b id="stintNum">–</b></div>
+      <div class="kv"><span>Driver</span><b id="stintDriver">–</b></div>
+      <div class="kv"><span>Stint ends lap</span><b id="stintEnd">–</b></div>
+      <div class="kv"><span>Pace vs target</span><b id="pace">–</b></div>
+    </section>
+
+    <section class="card">
+      <h2>Weather / tires</h2>
+      <div class="metric"><span id="wetPct" class="num">0</span><small>% wet</small></div>
+      <div class="track big-track"><div id="wetBar" class="fill cyn"></div></div>
+      <div class="kv"><span>On tires</span><b id="curTire">–</b></div>
+      <div class="kv"><span>Recommended</span><b id="recTire">–</b></div>
+      <div class="kv"><span>Next crossover</span><b id="xover">–</b></div>
+    </section>
+
+    <section class="card span2">
+      <h2>Stint plan <small id="planMeta"></small></h2>
+      <div class="table-wrap"><table id="stintTable"><thead><tr>
+        <th>#</th><th>Driver</th><th>Laps</th><th>Fuel</th><th>Pit lap</th>
+      </tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <dialog id="cfgDialog">
+    <form method="dialog" id="cfgForm">
+      <h3>Race setup</h3>
+      <label>Race minutes <input type="number" step="1" name="race_minutes" /></label>
+      <label>Dry lap time (s) <input type="number" step="0.1" name="lap_time_s" /></label>
+      <label>Fuel per lap (L) <input type="number" step="0.01" name="fuel_per_lap_l" /></label>
+      <label>Tank (L) <input type="number" step="0.1" name="tank_l" /></label>
+      <label>Pit loss (s) <input type="number" step="0.1" name="pit_loss_s" /></label>
+      <div class="grip-row">
+        <label>Grip Lab gripset.json <input type="file" id="gripFile" accept="application/json" /></label>
+        <span id="gripStatus"></span>
+      </div>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="cfgSave" value="default" class="primary">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='pitwall.js') }}"></script>
+</body>
+</html>

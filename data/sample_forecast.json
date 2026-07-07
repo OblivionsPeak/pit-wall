@@ -1,0 +1,27 @@
+{
+  "_comment": "Demo forecast for a 3h endurance race, transcribed in the same time-stepped block format the in-sim Tempest forecast panel presents (15-min blocks). precip_intensity is 0..1, precip_chance is %, temps in C, wind in m/s, cloud_cover 0..1. This is realistic sample data (Spa-like spring shower pattern), not real iRacing output — the sim does not expose the forecast via the SDK (see RESEARCH.md 1.3).",
+  "track": "Circuit de Spa-Francorchamps (demo)",
+  "session": "3h endurance — Tempest forecasted weather (demo)",
+  "suggested_params": {
+    "race_minutes": 180,
+    "dry_lap_s": 140.0,
+    "pit_loss_s": 55.0,
+    "fuel_per_lap_dry_l": 3.4,
+    "tank_l": 105.0,
+    "starting_tire": "slick"
+  },
+  "forecast": [
+    { "t_min": 0,   "precip_chance": 0,   "precip_intensity": 0.0,  "air_temp_c": 19.0, "wind_ms": 3.0, "cloud_cover": 0.35 },
+    { "t_min": 15,  "precip_chance": 5,   "precip_intensity": 0.1,  "air_temp_c": 19.5, "wind_ms": 3.5, "cloud_cover": 0.45 },
+    { "t_min": 30,  "precip_chance": 20,  "precip_intensity": 0.2,  "air_temp_c": 19.0, "wind_ms": 4.0, "cloud_cover": 0.60 },
+    { "t_min": 45,  "precip_chance": 55,  "precip_intensity": 0.45, "air_temp_c": 18.0, "wind_ms": 5.0, "cloud_cover": 0.80 },
+    { "t_min": 60,  "precip_chance": 85,  "precip_intensity": 0.70, "air_temp_c": 16.5, "wind_ms": 6.5, "cloud_cover": 0.95 },
+    { "t_min": 75,  "precip_chance": 95,  "precip_intensity": 0.85, "air_temp_c": 15.5, "wind_ms": 7.0, "cloud_cover": 1.0 },
+    { "t_min": 90,  "precip_chance": 80,  "precip_intensity": 0.60, "air_temp_c": 15.5, "wind_ms": 6.0, "cloud_cover": 1.0 },
+    { "t_min": 105, "precip_chance": 45,  "precip_intensity": 0.30, "air_temp_c": 16.0, "wind_ms": 5.5, "cloud_cover": 0.85 },
+    { "t_min": 120, "precip_chance": 15,  "precip_intensity": 0.15, "air_temp_c": 17.0, "wind_ms": 5.0, "cloud_cover": 0.65 },
+    { "t_min": 135, "precip_chance": 5,   "precip_intensity": 0.05, "air_temp_c": 18.0, "wind_ms": 4.5, "cloud_cover": 0.50 },
+    { "t_min": 150, "precip_chance": 0,   "precip_intensity": 0.0,  "air_temp_c": 18.5, "wind_ms": 4.0, "cloud_cover": 0.40 },
+    { "t_min": 165, "precip_chance": 0,   "precip_intensity": 0.0,  "air_temp_c": 19.0, "wind_ms": 3.5, "cloud_cover": 0.30 }
+  ]
+}
