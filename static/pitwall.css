@@ -39,13 +39,10 @@ html, body { margin: 0; background: var(--bg); color: var(--ink);
 .big { display: flex; flex-direction: column; align-items: center; min-width: 68px; }
 .big span { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
 .big small, .metric small { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
-.bars { display: grid; grid-template-columns: 64px 1fr; gap: 7px 10px; align-items: center; }
-.bar-lbl { font-size: 11px; color: var(--dim); }
 .track { background: var(--card2); border-radius: 5px; height: 12px; overflow: hidden; }
 .big-track { height: 18px; margin: 6px 0 12px; }
 .fill { height: 100%; width: 0%; transition: width .18s ease; border-radius: 5px; }
-.fill.grn { background: var(--grn); } .fill.red { background: var(--red); }
-.fill.amb { background: var(--amb); } .fill.blu { background: var(--blu); } .fill.cyn { background: var(--cyn); }
+.fill.blu { background: var(--blu); } .fill.cyn { background: var(--cyn); }
 
 .metric { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .num { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }

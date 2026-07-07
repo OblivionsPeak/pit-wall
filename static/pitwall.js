@@ -66,9 +66,6 @@ async function tick() {
   $("gear").textContent = GEARS[f.gear] ?? f.gear;
   $("pos").textContent = f.position ?? "–";
   $("lap").textContent = f.lap;
-  setBar("thr", f.throttle);
-  setBar("brk", f.brake);
-  setBar("rpm", (f.rpm || 0) / 9000);
 
   // fuel
   $("fuelL").textContent = f.fuel_l.toFixed(1);
