@@ -1,5 +1,23 @@
 # Pit Wall
 
+## Endurance planner (web page)
+
+**https://oblivionspeak.github.io/pit-wall/**
+
+Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sign in with the team password.
+
+1. **New race**, or **From the signup page** to bring in the drivers who signed up.
+2. Enter the start, hours, lap time, fuel per lap, tank and pit stop time. The stints appear as you type.
+3. Add drivers, then drag across the hours each one can't drive.
+4. Pick a driver for any stint to change it. That stint stays locked when the rest changes.
+5. During the race, use **Re-plan the rest** if things go off plan.
+
+Changes save by themselves and everyone sees them. Times show in each person's own time zone.
+
+Tests: `node --test tests/web/*.test.mjs`, and `tests/web/ui_check.py` for the page in Chrome (needs Playwright for Python). Database setup: `firebase/SETUP.md`.
+
+## Local live app
+
 **Race command center for iRacing endurance teams.** One screen that fuses live
 telemetry, fuel strategy, driver rotation, and Tempest wet-weather planning —
 with **plan-vs-actual** tracking and actionable pit calls.

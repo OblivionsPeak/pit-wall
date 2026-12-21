@@ -1,0 +1,17 @@
+// Rules for the NEW Pit Wall Firebase project only.
+// Never paste these into operation-motorsport-scoring.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Being signed in is not enough: it must be the one team account.
+    function team() {
+      return request.auth != null && request.auth.token.email == 'pitwall@opmo.invalid';
+    }
+    match /endurance_plans/{planId} {
+      allow read: if team();
+      allow create: if team() && request.resource.data.rev == 1;
+      allow update: if team() && request.resource.data.rev == resource.data.rev + 1;
+      // No delete: the page archives instead.
+    }
+  }
+}
