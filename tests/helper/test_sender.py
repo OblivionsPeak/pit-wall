@@ -19,9 +19,13 @@ class FakeSim:
     def set(self, **k): self.state.update(k)
 
 
+PLAN = {**DATA["plan"], "raceMinutes": 1440}
+
+
 class FakeCloud:
     """One shared database with the same rule as the real one: older drivers are refused."""
-    def __init__(self): self.records, self.laps, self.offline, self.claims, self.sends, self.saved_plan = {}, [], False, 0, 0, DATA["plan"]
+    def __init__(self): self.records, self.laps, self.offline, self.claims, self.sends, self.saved_plan = {}, [], False, 0, 0, PLAN; self.clock = None
+    def server_now(self): return self.clock() * 1000
     def _check(self):
         if self.offline: raise Offline("offline")
     def live(self, id): self._check(); return self.records.get(id)
@@ -30,13 +34,14 @@ class FakeCloud:
         self._check()
         if since is None: self.claims += 1; since = self.claims
         if since < self.records.get(id, {}).get("since", 0): raise NotCurrent("newer")
-        self.records[id] = {**record, "since": since}; self.sends += 1
+        self.records[id] = {**record, "since": since, "at": self.server_now()}; self.sends += 1
         return since
     def send_lap(self, id, run, row): self._check(); self.laps.append(row["lap"])
 
 
 def setup(cloud=None, clock=None, **state):
     clock, cloud, sim = clock or Clock(), cloud or FakeCloud(), FakeSim(**state)
+    cloud.clock = clock
     return Sender(sim, cloud, "p", clock=clock), sim, cloud, clock
 
 
@@ -111,7 +116,7 @@ def test_laps_still_waiting_when_the_driver_gets_out_are_sent_later():
 def test_a_plan_edit_is_picked_up():
     s, sim, cloud, clock = setup(lap=10, fuel_l=50)
     run(s, clock, 5)
-    cloud.saved_plan = {**DATA["plan"], "car": {**DATA["plan"]["car"], "fuelPerLapL": 5}}
+    cloud.saved_plan = {**PLAN, "car": {**PLAN["car"], "fuelPerLapL": 5}}
     run(s, clock, 65)
     assert cloud.records["p"]["fuelPerLapL"] == 5
 
@@ -123,3 +128,60 @@ def test_one_bad_pass_does_not_stop_the_next(caplog):
     assert "problem" in status.text.lower()
     sim.read = good
     assert run(s, clock, 4).cloud == "ok" and cloud.sends > 0
+
+
+def test_a_test_drive_cannot_take_the_feed_from_the_race():
+    race, _, cloud, clock = setup()
+    run(race, clock, 4)
+    other, _, _, _ = setup(cloud, clock, driver="Ben", run="0-0", session="Offline Testing", left_s=None, race_s=None)
+    sprint, _, _, _ = setup(cloud, clock, driver="Cat", run="55-2", left_s=2700)
+    for _ in range(10):
+        run(race, clock, 1)
+        assert "Another session" in other.step().text and "Another session" in sprint.step().text
+    assert cloud.records["p"]["driver"] == "Ann"
+
+
+def test_the_race_takes_over_from_a_test_drive_or_another_race():
+    for state in ({"run": "0-0", "session": "Offline Testing", "left_s": None, "race_s": None}, {"run": "55-2", "left_s": 2700}):
+        other, _, cloud, clock = setup(driver="Ben", **state)
+        run(other, clock, 4)
+        race, _, _, _ = setup(cloud, clock)
+        run(race, clock, 4)
+        for _ in range(20): other.step(); race.step(); clock.now += 1
+        assert cloud.records["p"]["driver"] == "Ann"
+
+
+def test_between_drivers_the_stint_is_safe_from_other_sessions():
+    race, sim, cloud, clock = setup(lap=20, fuel_l=50)
+    run(race, clock, 4); sim.set(in_car=False); run(race, clock, 2)
+    other, _, _, _ = setup(cloud, clock, driver="Ben", run="0-0", session="Offline Testing", left_s=None)
+    run(other, clock, 60)
+    assert cloud.records["p"]["driver"] == "Ann"
+
+
+def test_a_refused_driver_still_in_the_car_comes_back_when_the_other_goes_quiet():
+    a, _, cloud, clock = setup()
+    run(a, clock, 4)
+    b, sim_b, _, _ = setup(cloud, clock, driver="Ben")
+    run(b, clock, 4); run(a, clock, 4)
+    assert cloud.records["p"]["driver"] == "Ben"
+    sim_b.set(in_car=False); run(b, clock, 1)
+    run(a, clock, 15)
+    assert cloud.records["p"]["driver"] == "Ann" and cloud.records["p"]["state"] == "driving"
+
+
+def test_a_broken_plan_edit_keeps_the_last_good_plan():
+    s, sim, cloud, clock = setup(lap=10, fuel_l=50)
+    run(s, clock, 5)
+    cloud.saved_plan = {**PLAN, "car": {**PLAN["car"], "reserveLaps": None}, "stints": []}
+    run(s, clock, 65)
+    assert cloud.records["p"]["boxLap"] == 25
+    sent = cloud.sends
+    run(s, clock, 10)
+    assert cloud.sends > sent
+
+
+def test_offline_message_stays_up_between_tries():
+    s, sim, cloud, clock = setup()
+    run(s, clock, 4); cloud.offline = True; run(s, clock, 4)
+    assert all(run(s, clock, 1).text for _ in range(6))

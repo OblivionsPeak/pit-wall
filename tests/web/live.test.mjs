@@ -30,6 +30,7 @@ test("box on the earlier of fuel and plan", () => {
   assert.deepEqual(lap({ boxLap: 50 }, row, false), { lap: 50, why: "fuel" });            // last stint, but short on fuel
   assert.deepEqual(lap({ boxLap: 58 }, row, false), { lap: 58, why: "fuel" });
   assert.deepEqual(lap({ boxLap: null }, null), { lap: null, why: "unknown" });
+  assert.deepEqual(lap({ boxLap: null, toEnd: true }), { lap: 55, why: "driver" });       // fuel lasts, only the plan wants a stop
   assert.deepEqual(lap({ session: "Practice" }), { lap: 58, why: "fuel" });
 });
 

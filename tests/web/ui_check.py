@@ -296,6 +296,7 @@ def live(play, url):
     expect(main).to_contain_text("Dee Other"); expect(main).to_contain_text("40 L")
     expect(page.locator("#box")).to_contain_text("59")
     expect(page.locator("#who")).to_contain_text("The plan has Ben")
+    send(driver="Dee Other", state="pit"); expect(page.locator("#who")).to_contain_text("in the pits"); expect(page.locator("#who")).not_to_contain_text("The plan has")
     send(boxLap=47); expect(page.locator("#box")).to_contain_text("This lap")
 
     # Silence: greyed, then gone.

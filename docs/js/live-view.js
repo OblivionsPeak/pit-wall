@@ -7,7 +7,7 @@ import { el } from "./dom.js";
 
 const L_PER_GAL = 3.785411784;
 const APP_LINK = "https://github.com/OblivionsPeak/pit-wall/releases/latest";
-const WHY = { fuel: "Fuel decides", plan: "As planned", finish: "Fuel lasts to the finish", unknown: "Not enough data yet" };
+const WHY = { fuel: "Fuel decides", plan: "As planned", driver: "Only to change drivers. Fuel lasts to the finish", finish: "Fuel lasts to the finish", unknown: "Not enough data yet" };
 const ago = s => (s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
 
 export function liveView(app, store, planId, nav, onReplan) {
@@ -41,7 +41,7 @@ export function liveView(app, store, planId, nav, onReplan) {
     else if (!r) who.replaceChildren("Nobody is sending yet. Whoever drives runs the ", el("a", { href: APP_LINK }, "OpMo Pit Wall app"), " on their PC.");
     else if (kind === "none") who.textContent = `Nobody is sending. Last heard from ${r.driver || "the car"} ${ago(ageS)}.`;
     else {
-      const wrong = row?.driverId && r.driver && !samePerson(r.driver, nameOf(row.driverId));
+      const wrong = r.state !== "pit" && row?.driverId && r.driver && !samePerson(r.driver, nameOf(row.driverId));
       who.replaceChildren(el("strong", {}, r.driver || "Unknown driver"),
         kind === "out" ? ` got out ${ago(ageS)}` : `${r.state === "pit" ? " in the pits" : ""}, ${ago(ageS)}`,
         ...(wrong ? [" ", el("span", { class: "warn" }, `The plan has ${nameOf(row.driverId)} in this stint.`)] : []));

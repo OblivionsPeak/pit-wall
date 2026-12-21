@@ -16,7 +16,7 @@ Until this is done, plans are saved only on the device they were made on.
 2. Open its **Rules** tab. Replace everything there with the contents of `firebase/database.rules.json` and choose **Publish**.
 3. Copy the address shown on the **Data** tab. It should be `https://opmo-pit-wall-default-rtdb.firebaseio.com`. If it is different, it has to be changed in `helper/cloud.py` and `docs/js/firebase-config.js`.
 
-The free plan allows 100 connections at once and about 360 MB of downloads a day. One person watching the Live page for 24 hours uses about 20 MB.
+The free plan allows 100 connections at once and about 360 MB of downloads a day. One person watching the Live page for 24 hours uses about 20 MB, and the driver's app about the same.
 
 ## Locking someone out
 

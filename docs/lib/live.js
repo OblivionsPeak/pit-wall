@@ -19,6 +19,7 @@ export function replanPoint(record) {
 /** The lap to box at the end of. `row` is the planned stint, `more` whether another follows it. */
 export function boxAdvice(record, row, more) {
   const planned = more && row && record.session === "Race" && row.endLap >= record.lap ? row.endLap : null;
+  if (planned != null && record.toEnd) return { lap: planned, why: "driver" };
   if (planned != null && (record.boxLap == null || planned <= record.boxLap)) return { lap: planned, why: "plan" };
   if (record.boxLap != null) return { lap: record.boxLap, why: "fuel" };
   return { lap: null, why: record.toEnd ? "finish" : "unknown" };

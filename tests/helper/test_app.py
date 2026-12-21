@@ -44,6 +44,7 @@ class FakeCloud:
         return {"raceMinutes": 120, "car": {"lapTimeS": 105, "fuelPerLapL": 2.8, "tankL": 100, "pitLossS": 45, "reserveLaps": 1},
                 "drivers": [{"id": "a", "name": "Ann"}, {"id": "b", "name": "Ben"}], "stints": stints}
     def live(self, _id): return self.record
+    def server_now(self): return time.time() * 1000
     def send(self, _id, record, since=None): self.record = {**record, "at": time.time() * 1000}; self.sent += 1; return since or 1
     def send_lap(self, *a): pass
 
@@ -101,3 +102,13 @@ def test_a_demo_never_covers_a_real_drive(window):
     app.start(demo=True)
     until(window, lambda: "driving in this race" in app.message["text"])
     assert cloud.sent == 0
+
+
+def test_a_plan_without_stints_says_what_to_do(window):
+    settings.save({"login": "LOGIN", "plan": "p1"})
+    cloud = FakeCloud(); good = cloud.plan
+    cloud.plan = lambda i: {k: v for k, v in good(i).items() if k != "stints"}
+    app = App(window, cloud=cloud)
+    until(window, lambda: app.plans)
+    app.start(demo=True)
+    until(window, lambda: "Open this race on the website" in app.message["text"])

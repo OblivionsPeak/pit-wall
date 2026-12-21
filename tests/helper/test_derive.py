@@ -20,7 +20,10 @@ def play(frames, plan=DATA["plan"], previous=None):
 
 @pytest.mark.parametrize("case", DATA["cases"], ids=lambda c: c["name"])
 def test_case(case):
-    record, _ = play(case["frames"], previous=case.get("previous"))
+    plan = case.get("plan") or DATA["plan"]
+    if case.get("plan_stints") == 3:
+        plan = {**plan, "stints": plan["stints"] + [{"n": 3, "driverId": "a", "startLap": 67, "endLap": 100, "startS": 7200, "fuelL": 98}]}
+    record, _ = play(case["frames"], plan=plan, previous=case.get("previous"))
     assert {k: record[k] for k in case["expect"]} == case["expect"]
 
 

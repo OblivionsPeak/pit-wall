@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -9,6 +10,8 @@ from helper.cloud import BadPassword, Cloud, NotCurrent, Offline
 
 
 class Fake(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def setup(self): super().setup(); self.server.connections += 1
     def log_message(self, *a): pass
 
     def _go(self):
@@ -21,13 +24,14 @@ class Fake(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+        if self.server.hang_up: self.close_connection = True       # without saying so, as real servers do when idle
     do_GET = do_PUT = do_POST = _go
 
 
 @pytest.fixture
 def server():
     s = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
-    s.seen, s.tokens, s.db = [], 0, {}
+    s.seen, s.tokens, s.db, s.connections, s.hang_up = [], 0, {}, 0, False
 
     def answer(method, path, body):
         if path.startswith("/auth"):
@@ -43,9 +47,8 @@ def server():
         if method == "PUT":
             s.db[key] = json.loads(body)
             return 200, s.db[key]
-        if key.endswith("/since"):
-            return 200, 1234
-        return 200, s.db.get(key)
+        record = s.db.get(key)
+        return 200, {**record, "since": 1234} if record and isinstance(record.get("since"), dict) else record
     s.answer, s.data = answer, data
     threading.Thread(target=s.serve_forever, daemon=True).start()
     yield s
@@ -126,3 +129,28 @@ def test_plans_become_plain_values(cloud, server):
     assert [(p["id"], p["name"], p["startUtc"]) for p in cloud.plans()] == [("abc", "Daytona", 5)]      # archived ones are left out
     assert cloud.plan("abc") == {"name": "Daytona", "startUtc": 5, "archived": False, "replan": None, "car": {"fuelPerLapL": 2.8}, "stints": [{"n": 1}], "locks": {}, "forecast": []}
     assert server.seen[-1][3] == "Bearer SECRET0"
+
+
+def test_one_connection_is_reused_and_reopened_when_dropped(cloud, server):
+    cloud.sign_in("right")
+    for lap in range(10): cloud.send("p", {"lap": lap}, 5)
+    assert server.connections == 1
+    server.hang_up = True; cloud.send("p", {"lap": 11}, 5); time.sleep(0.1)
+    cloud.send("p", {"lap": 12}, 5)
+    assert server.db["/db/live/p"]["lap"] == 12
+
+
+def test_two_claims_at_once_leave_one_owner(cloud, server):
+    cloud.sign_in("right")
+    good = server.data
+    def raced(m, p, b):
+        if m == "GET": return 200, {"sender": "other", "since": 99}
+        return good(m, p, b)
+    server.data = raced
+    with pytest.raises(NotCurrent):
+        cloud.send("p", {"sender": "me", "lap": 1})
+
+
+def test_server_clock_comes_from_the_server(cloud, server):
+    cloud.sign_in("right")
+    assert abs(cloud.server_now() - time.time() * 1000) < 2500

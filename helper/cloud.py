@@ -4,11 +4,12 @@ Firebase takes the login for live data in the web address, so addresses must nev
 """
 from __future__ import annotations
 
+import http.client
 import json
+import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+from email.utils import parsedate_to_datetime
 
 CONFIG = {
     "key": "AIzaSyCijIR9SbNI23H6cnuK8GLFtEFNviCp-_U",       # public by design, like the one on the website
@@ -47,22 +48,49 @@ class Cloud:
         self.config, self.timeout = dict(config), timeout
         self.refresh_token = ""
         self._id, self._expires = "", 0.0
+        self._lines = threading.local()         # open connections, one set per thread
+        self._server_ahead_ms = 0.0
 
     # ---- plumbing --------------------------------------------------------------
     def _call(self, method, url, body=None, headers=None, form=False):
         data = None if body is None else (urllib.parse.urlencode(body) if form else json.dumps(body)).encode()
         kind = "application/x-www-form-urlencoded" if form else "application/json"
-        request = urllib.request.Request(url, data, {"Content-Type": kind, **(headers or {})}, method=method)
-        failure = None
+        where = urllib.parse.urlsplit(url)
+        path = where.path + (f"?{where.query}" if where.query else "")
+        failure = Offline("Can't reach the team database")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as reply:
-                return json.loads(reply.read() or b"null")
-        except urllib.error.HTTPError as e:
-            text = e.read(2000).decode("utf-8", "replace")
-            failure = _Refused(e.code, text) if e.code in (400, 401, 403, 404) else Offline(f"The team database answered {e.code}")
-        except (OSError, ValueError):
-            failure = Offline("Can't reach the team database")
+            status, text = self._exchange(where, method, path, data, {"Content-Type": kind, **(headers or {})})
+            if status == 200:
+                return json.loads(text or "null")
+            failure = _Refused(status, text) if status in (400, 401, 403, 404) else Offline(f"The team database answered {status}")
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
         raise failure           # outside the except block, so the address isn't carried along
+
+    def _exchange(self, where, method, path, data, headers):
+        """Keeps the connection open: a new one for every send would use up a third of the free daily allowance."""
+        lines = self._lines.__dict__
+        line = lines.pop(where.netloc, None)
+        for reused in ([True, False] if line else [False]):
+            if not reused:
+                line = (http.client.HTTPSConnection if where.scheme == "https" else http.client.HTTPConnection)(where.netloc, timeout=self.timeout)
+            try:
+                line.request(method, path, data, headers)
+                reply = line.getresponse()
+                text = reply.read().decode("utf-8", "replace")
+            except (OSError, http.client.HTTPException) as e:
+                line.close()
+                if reused and not isinstance(e, TimeoutError):
+                    continue            # the server hung up while it was idle
+                raise
+            if reply.getheader("Date"):
+                self._server_ahead_ms = parsedate_to_datetime(reply.getheader("Date")).timestamp() * 1000 - time.time() * 1000
+            lines[where.netloc] = line
+            return reply.status, text
+
+    def server_now(self) -> float:
+        """Milliseconds, by the server's clock."""
+        return time.time() * 1000 + self._server_ahead_ms
 
     def _signed_in(self, reply, id_key, refresh_key, expires_key):
         self._id, self.refresh_token = reply[id_key], reply[refresh_key]
@@ -143,7 +171,11 @@ class Cloud:
         """Without `since` this claims the car. Returns the claim to pass next time."""
         try:
             self._db("PUT", ["live", plan_id], {**record, "since": NOW if since is None else since, "at": NOW})
-            return self._db("GET", ["live", plan_id, "since"]) if since is None else since
+            if since is not None:
+                return since
+            stored = self._db("GET", ["live", plan_id]) or {}
+            if stored.get("sender") == record.get("sender"):       # someone else may have claimed in between
+                return stored["since"]
         except _Refused:
             pass
         raise NotCurrent("Another driver is in the car")

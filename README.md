@@ -12,6 +12,14 @@ Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sig
 4. Pick a driver for any stint to change it. That stint stays locked when the rest changes.
 5. During the race, use **Re-plan the rest** if things go off plan.
 
+### Live car
+
+1. Each driver downloads **[OpMoPitWall.exe](https://github.com/OblivionsPeak/pit-wall/releases/latest)** and signs in with the team password. Windows may warn because it isn't signed: *More info > Run anyway*.
+2. Before driving, pick the race and press **Start**. It only sends while you are in the car, and the next driver's app takes over by itself.
+3. Everyone else opens the race on the website and chooses **Live**.
+
+**Try a demo race** shows how it works without iRacing. Build it with `helper\build.bat`.
+
 Changes save by themselves and everyone sees them. Times show in each person's own time zone.
 
 Tests: `node --test tests/web/*.test.mjs`, and `tests/web/ui_check.py` for the page in Chrome (needs Playwright for Python). Database setup: `firebase/SETUP.md`.
@@ -58,7 +66,7 @@ run.bat
 ```
 
 First launch builds `venv/` (Python 3.12) and installs deps, then serves on
-:4780. Or grab **[PitWall.exe](https://github.com/OblivionsPeak/pit-wall/releases/latest)**
+:4780. Or grab **[PitWall.exe](https://github.com/OblivionsPeak/pit-wall/releases/tag/v1.0.0)**
 — no Python needed; it opens the board automatically. (Unsigned: SmartScreen may
 warn — *More info → Run anyway*.)
 

@@ -15,7 +15,7 @@ from tkinter import ttk
 
 from . import settings
 from .cloud import BadPassword, Cloud, Offline
-from .sender import Sender, Status
+from .sender import KEEP_MS, Sender, Status
 from .sim import DemoSim, Sim
 
 VERSION = "0.1.0"
@@ -112,7 +112,11 @@ class App:
     def _pump(self):
         while not self.jobs.empty():
             then, result, error = self.jobs.get()
-            then(result, error)
+            try:
+                then(result, error)
+            except Exception:           # one failed step must not freeze the window
+                logging.getLogger("pitwall").exception("window step failed")
+                self.say("Something went wrong. Try that again.", RED)
         self._show_status()
         self.root.after(300, self._pump)
 
@@ -190,10 +194,10 @@ class App:
             if not demo:
                 return self.make_sim()
             plan, live = self.cloud.plan(plan_id), self.cloud.live(plan_id)
-            if live and not live.get("demo") and live.get("state") != "out" and time.time() * 1000 - live.get("at", 0) < 60000:
+            if live and not live.get("demo") and self.cloud.server_now() - live.get("at", 0) < KEEP_MS:
                 raise Offline("Someone is driving in this race right now, so the demo would get in the way")
-            if not plan.get("stints") or not all(plan["car"].get(k) for k in ("lapTimeS", "fuelPerLapL")):
-                raise Offline("Finish this race's plan on the website first")
+            if not plan.get("stints"):
+                raise Offline("Open this race on the website and check that it shows a list of stints. Wait for Saved, then try again.")
             return DemoSim(plan)
 
         def ready(sim, error):
