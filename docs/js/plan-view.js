@@ -3,6 +3,7 @@ import { checkPlan } from "../lib/plan.js";
 import { buildStints, driverSummary, replanFrom, replanProblem } from "../lib/stints.js";
 import { rainAdvice } from "../lib/rain.js";
 import { parseLap, fmtLap, fmtDuration, fmtLocal, raceHours } from "../lib/time.js";
+import { fmtClock } from "../lib/live.js";
 import { el, field, choice } from "./dom.js";
 
 const COLORS = ["#6cb6ff", "#ffb454", "#7ee787", "#e58fd8", "#5ed3d0", "#f0e06a", "#b69cff", "#ff9b85"];
@@ -24,10 +25,10 @@ const own = read => text => (text.trim() === "" ? null : read(text) ?? -1);
 const ownText = (v, format) => (v === -1 ? "?" : format(v));
 const decimal = { inputmode: "decimal" }, whole = { inputmode: "numeric" };
 
-export function planView(app, session) {
+export function planView(app, session, nav) {
   const box = id => el("section", { id });
   const setup = box("setup"), problems = box("problems"), drivers = box("drivers"), stintsBox = box("stints"), rain = box("rain");
-  app.replaceChildren(el("p", {}, el("a", { href: "#/" }, "All races")), setup, problems, drivers, stintsBox, rain);
+  app.replaceChildren(nav, setup, problems, drivers, stintsBox, rain);
 
   let result = { stints: [] }, drawnHours = "";
   const plan = () => session.plan;
@@ -224,14 +225,23 @@ export function planView(app, session) {
     undo.hidden = !plan().replan;
   }
 
+  let showReplan;
   function buildStintsBox() {
     const n = field("Next stint", "", () => {}, whole), lap = field("Starts on lap", "", () => {}, whole), at = field("At race time", "", () => {}, { placeholder: "h:mm" });
     const error = el("p", { role: "alert", class: "warn" });
     const text = f => f.querySelector("input").value;
+    const form = el("details");
+    showReplan = point => {
+      [[n, point.n], [lap, point.lap], [at, fmtClock(point.timeS)]].forEach(([f, v]) => { f.querySelector("input").value = v; });
+      form.open = true;
+      form.scrollIntoView({ block: "center" });
+    };
     stintsBox.replaceChildren(stintsTitle,
       el("p", { class: "hint" }, "Picking a driver or changing the laps locks that stint, so it stays put when the rest changes."),
       el("table", {}, el("thead", {}, el("tr", {}, ["#", "Your time", "Driver", "On laps", "Laps", "Fuel", "Keep"].map(h => el("th", {}, h)))), tbody),
-      el("details", {}, el("summary", {}, "Re-plan the rest"),
+      form,
+      undo);
+    form.append(el("summary", {}, "Re-plan the rest"),
         el("p", { class: "hint" }, "Race not going to plan? Say where the next stint really starts. Earlier stints stay as they are."),
         el("div", { class: "row numbers" }, n, lap, at, el("button", { onclick: () => {
           const point = { n: number(text(n)), lap: number(text(lap)), timeS: clock(text(at)) };
@@ -239,8 +249,7 @@ export function planView(app, session) {
           if (error.textContent) return;
           plan().replan = replanFrom(plan(), result.stints, point);
           changed();
-        } }, "Re-plan")), error),
-      undo);
+        } }, "Re-plan")), error);
   }
 
   // ---- rain -----------------------------------------------------------------------
@@ -276,5 +285,5 @@ export function planView(app, session) {
   function draw() { drawSetup(); drawDrivers(); drawRain(); drawResults(); }
   buildStintsBox();
   draw();
-  return { draw };
+  return { draw, showReplan };
 }

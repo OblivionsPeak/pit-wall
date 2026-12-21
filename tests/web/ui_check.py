@@ -30,6 +30,11 @@ export const collection=(d,c)=>({all:1}), doc=(d,c,id)=>({id:id??'p'+Object.keys
 addEventListener('online',()=>subs.forEach(f=>f()));
 export const onSnapshot=(r,o,cb)=>{const f=()=>{const d=load();cb(r.all?{metadata,empty:!Object.keys(d).length,docs:Object.entries(d).map(([i,x])=>snap(i,x))}:snap(r.id,d[r.id]))};subs.add(f);f();return()=>subs.delete(f)};
 export const runTransaction=async(d,fn)=>{if(window.offlineTest)throw{code:'unavailable'};return fn({get:async r=>snap(r.id,load()[r.id]),set:(r,x)=>put({...load(),[r.id]:x})})};
+// Live data. Its server clock runs an hour ahead of this PC.
+const live=new Set(), lv=()=>JSON.parse(localStorage['fake-live']||'{}');
+addEventListener('storage',()=>live.forEach(f=>f()));
+export const getDatabase=()=>({}), ref=(d,path)=>path, forceWebSockets=()=>{}, goOnline=()=>{window.liveOn=true}, goOffline=()=>{window.liveOn=false};
+export const onValue=(path,cb)=>{const f=()=>cb({val:()=>path==='.info/serverTimeOffset'?3600000:path==='.info/connected'?!window.offlineTest:lv()[path]??null});live.add(f);f();return()=>live.delete(f)};
 """
 
 def shot(page, name):
@@ -38,9 +43,12 @@ def shot(page, name):
         page.screenshot(path=SHOTS / f"{name}.png", full_page=True)
 
 
+ERRORS = {}        # site address -> browser errors, shown when a check fails
+
+
 class Site:
     def __init__(self, play, url, team=False, **options):
-        self.url, self.errors, self.team = url, [], team
+        self.url, self.errors, self.team = url, ERRORS.setdefault(url, []), team
         self.browser = play.chromium.launch(channel="chrome")
         self.ctx = self.browser.new_context(viewport={"width": options.pop("width", 1400), "height": 900}, timezone_id="America/New_York", **options)
         config = "{projectId:'x'}" if team else "null"
@@ -52,6 +60,7 @@ class Site:
         page = self.ctx.new_page()
         page.set_default_timeout(15000)
         page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))
+        page.on("requestfailed", lambda r: self.errors.append(f"{r.url} {r.failure}"))
         page.on("pageerror", lambda e: self.errors.append(str(e)))
         page.goto(self.url + hash)
         return page
@@ -260,20 +269,79 @@ def team(play, url):
     s.done()
 
 
+def live(play, url):
+    s = Site(play, url, team=True); page = s.open()
+    fill(page, "Team password", "right"); page.get_by_role("button", name="Sign in").click()
+    new_race(page)
+    expect(status(page)).to_have_text("Saved")
+    plan_id = page.url.rsplit("/", 1)[1]
+    base = {"v": 1, "run": "81-2", "session": "Race", "driver": "Ben Example2", "state": "driving", "raceS": 4900, "leftS": 81500, "lap": 47, "lastLapS": 105.2,
+            "pos": 3, "inc": 4, "fuelL": 61.2, "fuelPerLapL": 2.84, "measured": True, "lapsOfFuel": 21.5, "tire": "dry", "wet": 1, "stintN": 2, "stintLap": 37,
+            "stintS": 3800, "stintFuelL": 98, "fuelVsPlanL": 0.8, "boxLap": 67, "toEnd": False, "demo": False, "since": 1}
+    def send(age=0, **more):
+        page.evaluate("""([id, r, age]) => { localStorage['fake-live'] = JSON.stringify({[`live/${id}`]: {...r, at: Date.now() + 3600000 - age * 1000}});
+            dispatchEvent(new Event('storage')); }""", [plan_id, {**base, **more}, age])
+    main = page.locator("main")
+    page.get_by_role("link", name="Live", exact=True).click()
+    expect(main).to_contain_text("Nobody is sending")
+    shot(page, "live-empty")
+    send()
+    for text in ("Ben Example2", "61.2 L", "21.5 laps", "47", "1:45.2", "22:38:20", "P3", "4x", "+0.8 L", "2.84"): expect(main).to_contain_text(text)
+    expect(page.locator("#box")).to_contain_text("67")
+    expect(main).to_have_attribute("data-live", "live")
+    shot(page, "live-desktop")
+
+    # The next driver's app takes over; someone the plan didn't expect is pointed out.
+    send(driver="Dee Other", since=2, fuelL=40, boxLap=59)
+    expect(main).to_contain_text("Dee Other"); expect(main).to_contain_text("40 L")
+    expect(page.locator("#box")).to_contain_text("59")
+    expect(page.locator("#who")).to_contain_text("The plan has Ben")
+    send(boxLap=47); expect(page.locator("#box")).to_contain_text("This lap")
+
+    # Silence: greyed, then gone.
+    send(age=20); expect(main).to_have_attribute("data-live", "old"); expect(main).to_contain_text("61.2 L")
+    send(age=70); expect(main).to_have_attribute("data-live", "none"); expect(main).not_to_contain_text("61.2 L")
+    expect(main).to_contain_text("Last heard from Ben Example2")
+    send(state="out"); expect(main).to_contain_text("got out")
+    send(demo=True); expect(main).to_contain_text("Demo")
+    send(session="Practice"); expect(main).to_contain_text("Practice"); expect(page.get_by_role("button", name="Re-plan the rest from this stint")).to_be_hidden()
+    send(driver="<img src=x onerror=alert(1)>"); expect(main).to_contain_text("<img src=x"); assert page.locator("main img").count() == 0
+    send(fuelL=None, lapsOfFuel=None, boxLap=None, lastLapS=None, pos=None, fuelVsPlanL=None, leftS=None, tire=None, inc=None, fuelPerLapL=None)
+    expect(main).not_to_contain_text("null"); expect(main).not_to_contain_text("NaN")
+
+    page.set_viewport_size({"width": 390, "height": 800}); send()
+    shot(page, "live-phone")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.set_viewport_size({"width": 1400, "height": 900})
+
+    # Re-plan: fills the form in and leaves the decision to them.
+    page.get_by_role("button", name="Re-plan the rest from this stint").click()
+    expect(page.get_by_label("Next stint", exact=True)).to_have_value("2")
+    expect(page.get_by_label("Starts on lap", exact=True)).to_have_value("37")
+    expect(page.get_by_label("At race time", exact=True)).to_have_value("1:03:20")
+    expect(page.get_by_label("Next stint", exact=True)).to_be_in_viewport()
+    expect(page.get_by_role("button", name="Undo re-plan")).to_be_hidden()
+    assert page.evaluate("window.liveOn") is False
+    page.get_by_role("button", name="Re-plan", exact=True).click()
+    expect(rows(page).nth(1)).to_contain_text("37-")
+    s.done()
+
+
 def run(check):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=DOCS))
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
     try:
         with sync_playwright() as play:
-            check(play, f"http://127.0.0.1:{server.server_port}/")
+            check(play, url)
         return f"PASS {check.__name__}"
     except Exception as e:
-        return f"FAIL {check.__name__}: {type(e).__name__} {str(e)[:900]}"
+        return f"FAIL {check.__name__}: {type(e).__name__} {str(e)[:900]}\nBrowser: {ERRORS.get(url)}"
     finally:
         server.shutdown()
 
 
-with ThreadPoolExecutor(3) as pool:
-    results = list(pool.map(run, [device, phone, team]))
+with ThreadPoolExecutor(4) as pool:
+    results = list(pool.map(run, [device, phone, team, live]))
 print("\n".join(results))
 sys.exit(any(r.startswith("FAIL") for r in results))

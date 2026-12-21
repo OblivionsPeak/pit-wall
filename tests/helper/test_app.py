@@ -50,7 +50,13 @@ class FakeCloud:
 
 @pytest.fixture
 def window():
-    root = tk.Tk()
+    for attempt in range(5):        # Python 3.14 on Windows now and then can't find its own Tcl files when a process opens several windows
+        try:
+            root = tk.Tk()
+            break
+        except tk.TclError:
+            if attempt == 4: raise
+            time.sleep(0.2)
     yield root
     root.destroy()
 

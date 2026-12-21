@@ -6,6 +6,7 @@ import { withStints } from "../lib/stints.js";
 import { el } from "./dom.js";
 import { racesView } from "./races-view.js";
 import { planView } from "./plan-view.js";
+import { liveView } from "./live-view.js";
 
 const store = makeStore(FIREBASE_CONFIG, localStorage);
 const app = document.getElementById("app");
@@ -20,6 +21,7 @@ const WORDS = {
 const open = new Map();      // plan id -> autosave, kept so unsent edits survive changing screens
 let leave = () => {};
 let signedIn = false;
+let replanAt = null;         // {id, point} on the way from the live page to the plan
 let current = null;          // id of the plan on screen
 
 function setStatus(state) {
@@ -55,6 +57,31 @@ function showSignIn() {
   password.focus();
 }
 
+/** Links above one race. Live data needs the team's database. */
+function nav(id, here) {
+  const tab = (name, path) => el("a", { href: `#/${path}/${encodeURIComponent(id)}`, "aria-current": here === path && "page" }, name);
+  return el("nav", { class: "tabs" }, el("a", { href: "#/" }, "All races"), store.mode === "team" && [tab("Plan", "plan"), tab("Live", "live")]);
+}
+
+function addCopyLink() {
+  const copy = el("button", { onclick: async () => {
+    try { await navigator.clipboard.writeText(location.href); copy.textContent = "Copied"; } catch { copy.textContent = "Copy it from the address bar"; }
+    setTimeout(() => { copy.textContent = "Copy link"; }, 2000);
+  } }, "Copy link");
+  actions.append(copy);
+}
+
+function showLive(id) {
+  let view = null;
+  const stop = store.watchPlan(id, plan => {
+    if (!plan) return view ? undefined : problem("That plan isn't here. Check the link.");
+    view ??= liveView(app, store, id, nav(id, "live"), point => { replanAt = { id, point }; location.hash = `#/plan/${encodeURIComponent(id)}`; });
+    view.setPlan(plan);
+  }, () => view || problem("Couldn't open that plan."), () => view || problem("Can't reach the team's plans. Trying again..."));
+  addCopyLink();
+  return () => { stop(); view?.stop(); };
+}
+
 function showPlan(id) {
   let view = null, session = open.get(id);
   current = id;
@@ -68,7 +95,9 @@ function showPlan(id) {
     }
     session.show = setStatus;
     session.redraw = () => view.draw();
-    view = planView(app, session);
+    view = planView(app, session, nav(id, "plan"));
+    if (replanAt?.id === id) view.showReplan(replanAt.point);
+    replanAt = null;
     if (!session.plan.stints) session.changed();        // saved before stints were stored
     if (!session.dirty()) setStatus("saved");
     else if (session.state === "clash") setStatus("clash");
@@ -80,13 +109,7 @@ function showPlan(id) {
     if (!view) start(plan);
     session.remote(plan);
   }, () => view || problem("Couldn't open that plan."), () => view || problem("Can't reach the team's plans. Trying again..."));
-  if (store.mode === "team") {
-    const copy = el("button", { onclick: async () => {
-      try { await navigator.clipboard.writeText(location.href); copy.textContent = "Copied"; } catch { copy.textContent = "Copy it from the address bar"; }
-      setTimeout(() => { copy.textContent = "Copy link"; }, 2000);
-    } }, "Copy link");
-    actions.append(copy);
-  }
+  if (store.mode === "team") addCopyLink();
   return () => { stop(); current = null; if (session) { session.show = session.redraw = null; session.flush(); } };
 }
 
@@ -98,8 +121,9 @@ function route() {
   drawNotice();
   if (!signedIn) return showSignIn();
   if (store.mode === "team") actions.append(el("button", { class: "quiet", onclick: () => store.signOut() }, "Sign out"));
-  const id = /^#\/plan\/(.+)$/.exec(location.hash)?.[1];
-  leave = id ? showPlan(decodeURIComponent(id)) : racesView(app, store, problem);
+  const [, page, id] = /^#\/(plan|live)\/(.+)$/.exec(location.hash) ?? [];
+  const show = page === "live" && store.mode === "team" ? showLive : showPlan;
+  leave = id ? show(decodeURIComponent(id)) : racesView(app, store, problem);
   drawNotice();
 }
 

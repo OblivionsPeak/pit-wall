@@ -66,7 +66,7 @@ function teamStore(config, loadSdk) {
     const app = sdk.initializeApp(config);
     // Not getAuth(): it also loads pop-up sign-in code this page never uses.
     const auth = sdk.initializeAuth(app, { persistence: [sdk.indexedDBLocalPersistence, sdk.browserLocalPersistence] });
-    return { sdk, auth, db: sdk.getFirestore(app) };
+    return { sdk, app, auth, db: sdk.getFirestore(app) };
   });
   /** Subscribe once the SDK is loaded; the returned stop works before that too. */
   const later = subscribe => {
