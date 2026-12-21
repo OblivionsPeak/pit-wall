@@ -97,7 +97,11 @@ def device(play, url):
         for (const p of Object.values(all)) delete p.stints; localStorage[k] = JSON.stringify(all); }""")
     page.reload()
     expect(rows(page)).to_have_count(24)
-    page.wait_for_function("Object.values(JSON.parse(localStorage['opmo-pitwall.plans']))[0].stints?.length === 24")
+    for _ in range(30):         # wait_for_function needs eval, which the page's own policy forbids
+        saved = page.evaluate("Object.values(JSON.parse(localStorage['opmo-pitwall.plans']))[0].stints?.length")
+        if saved == 24: break
+        page.wait_for_timeout(100)
+    assert saved == 24, saved
     expect(page.get_by_label("Driver 2 name", exact=True)).to_have_value("Ben")
 
     # Picking a driver locks the stint through later changes; three in a row is allowed.

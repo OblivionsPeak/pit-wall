@@ -1,0 +1,40 @@
+{
+  "about": "Shared cases for every program that sends live car data. Each frame changes only the listed fields of the one before; the first starts from 'start'. 'expect' lists record fields after the last frame.",
+  "start": { "in_car": true, "run": "1-2", "session": "Race", "race_s": 0, "left_s": 86400, "lap": 1, "lap_pct": 0.0, "last_lap_s": null, "fuel_l": 100, "on_pit_road": false, "driver": "Ann", "pos": 3, "inc": 0, "tire": "dry", "wet": 1 },
+  "plan": {
+    "car": { "lapTimeS": 105, "fuelPerLapL": 2.8, "tankL": 100, "pitLossS": 45, "reserveLaps": 1 },
+    "drivers": [ { "id": "a", "name": "Ann", "fuelPerLapL": null }, { "id": "b", "name": "Ben", "fuelPerLapL": 3.0 } ],
+    "stints": [ { "n": 1, "driverId": "a", "startLap": 1, "endLap": 34, "startS": 0, "fuelL": 98 }, { "n": 2, "driverId": "b", "startLap": 35, "endLap": 66, "startS": 3615, "fuelL": 99 } ]
+  },
+  "cases": [
+    { "name": "lap to box keeps the reserve", "frames": [ { "lap": 10, "fuel_l": 50 } ],
+      "expect": { "boxLap": 25, "lapsOfFuel": 17.9, "fuelPerLapL": 2.8, "measured": false, "stintN": 1, "stintLap": 1, "fuelVsPlanL": null, "state": "driving" } },
+    { "name": "part way round a lap", "frames": [ { "lap": 10, "lap_pct": 0.5, "fuel_l": 48.6 } ], "expect": { "boxLap": 25 } },
+    { "name": "below the reserve means this lap", "frames": [ { "lap": 10, "fuel_l": 3 } ], "expect": { "boxLap": 10 } },
+    { "name": "fuel use is measured from clean laps", "frames": [ {}, { "lap": 2, "fuel_l": 97 }, { "lap": 3, "fuel_l": 94 }, { "lap": 4, "fuel_l": 91 } ],
+      "expect": { "fuelPerLapL": 3.0, "measured": true, "fuelVsPlanL": 0.6, "stintFuelL": 100 } },
+    { "name": "a refuel starts a stint", "frames": [ { "lap": 34, "fuel_l": 5 }, { "lap": 34, "lap_pct": 0.99, "on_pit_road": true, "race_s": 3570 }, { "lap": 35, "lap_pct": 0.01, "fuel_l": 99 }, { "on_pit_road": false, "race_s": 3615 } ],
+      "expect": { "stintN": 2, "stintLap": 35, "stintS": 3615, "stintFuelL": 99, "state": "driving" } },
+    { "name": "still in the pits is still the old stint", "frames": [ { "lap": 34, "fuel_l": 5 }, { "on_pit_road": true }, { "lap": 35, "fuel_l": 60 } ],
+      "expect": { "stintN": 1, "state": "pit" } },
+    { "name": "a drive-through does not start a stint", "frames": [ { "lap": 20, "fuel_l": 40 }, { "on_pit_road": true }, { "lap": 21, "fuel_l": 39.8 }, { "on_pit_road": false } ],
+      "expect": { "stintN": 1 } },
+    { "name": "a new driver starts a stint even without fuel", "previous": { "run": "1-2", "driver": "Ann", "fuelL": 40, "stintN": 1, "stintLap": 1, "stintS": 0, "stintFuelL": 100 },
+      "frames": [ { "driver": "Ben", "lap": 21, "fuel_l": 40, "on_pit_road": true }, { "on_pit_road": false, "race_s": 2200 } ],
+      "expect": { "stintN": 2, "stintLap": 21, "stintS": 2200, "stintFuelL": 40, "fuelPerLapL": 3.0 } },
+    { "name": "handover while the tank is filled", "previous": { "run": "1-2", "driver": "Ann", "fuelL": 5, "stintN": 1, "stintLap": 1, "stintS": 0, "stintFuelL": 100 },
+      "frames": [ { "driver": "Ann", "lap": 35, "fuel_l": 99, "on_pit_road": true }, { "on_pit_road": false, "race_s": 3615 } ],
+      "expect": { "stintN": 2, "stintLap": 35 } },
+    { "name": "reopening mid-stint carries on", "previous": { "run": "1-2", "driver": "Ann", "fuelL": 60, "stintN": 3, "stintLap": 67, "stintS": 7300, "stintFuelL": 99 },
+      "frames": [ { "lap": 80, "fuel_l": 58 } ], "expect": { "stintN": 3, "stintLap": 67, "stintS": 7300, "stintFuelL": 99 } },
+    { "name": "reopening after a stop that nobody saw", "previous": { "run": "1-2", "driver": "Ann", "fuelL": 10, "stintN": 3, "stintLap": 67, "stintS": 7300, "stintFuelL": 99 },
+      "frames": [ { "lap": 105, "fuel_l": 80, "race_s": 11100 } ], "expect": { "stintN": 4, "stintLap": 105, "stintS": 11100, "fuelVsPlanL": null } },
+    { "name": "first opened mid-race uses the plan's stint", "frames": [ { "lap": 40, "fuel_l": 80 } ],
+      "expect": { "stintN": 2, "stintLap": 35, "stintS": 3615, "stintFuelL": null, "fuelVsPlanL": null } },
+    { "name": "practice does not leak into the race", "frames": [ { "run": "1-0", "session": "Practice", "fuel_l": 50 }, { "lap": 2, "fuel_l": 46 }, { "lap": 3, "fuel_l": 42 }, { "lap": 4, "fuel_l": 38 }, { "run": "1-2", "session": "Race", "lap": 1, "fuel_l": 100 } ],
+      "expect": { "stintN": 1, "stintLap": 1, "stintFuelL": 100, "measured": false, "fuelPerLapL": 2.8 } },
+    { "name": "enough fuel to finish needs no stop", "frames": [ { "lap": 800, "fuel_l": 60, "left_s": 1000, "last_lap_s": 105 } ], "expect": { "boxLap": null, "toEnd": true } },
+    { "name": "stuck or missing fuel readings are survived", "frames": [ { "lap": 2 }, { "lap": 3 }, { "lap": 4 }, { "fuel_l": null } ],
+      "expect": { "fuelL": null, "lapsOfFuel": null, "boxLap": null, "fuelPerLapL": 2.8 } }
+  ]
+}
