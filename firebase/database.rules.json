@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live": {
+      "$plan": {
+        ".read": "auth != null && auth.token.email === 'pitwall@opmo.invalid'",
+        ".write": "auth != null && auth.token.email === 'pitwall@opmo.invalid' && newData.exists() && (!data.exists() || newData.child('since').val() >= data.child('since').val() || data.child('at').val() < now - 15000)"
+      }
+    },
+    "laps": {
+      "$plan": {
+        ".read": "auth != null && auth.token.email === 'pitwall@opmo.invalid'",
+        "$run": {
+          "$lap": {
+            ".write": "auth != null && auth.token.email === 'pitwall@opmo.invalid'"
+          }
+        }
+      }
+    }
+  }
+}

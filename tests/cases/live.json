@@ -34,6 +34,7 @@
     { "name": "practice does not leak into the race", "frames": [ { "run": "1-0", "session": "Practice", "fuel_l": 50 }, { "lap": 2, "fuel_l": 46 }, { "lap": 3, "fuel_l": 42 }, { "lap": 4, "fuel_l": 38 }, { "run": "1-2", "session": "Race", "lap": 1, "fuel_l": 100 } ],
       "expect": { "stintN": 1, "stintLap": 1, "stintFuelL": 100, "measured": false, "fuelPerLapL": 2.8 } },
     { "name": "enough fuel to finish needs no stop", "frames": [ { "lap": 800, "fuel_l": 60, "left_s": 1000, "last_lap_s": 105 } ], "expect": { "boxLap": null, "toEnd": true } },
+    { "name": "full sim names match short plan names", "frames": [ { "driver": "Ben Example2", "lap": 10, "fuel_l": 50 } ], "expect": { "fuelPerLapL": 3.0 } },
     { "name": "stuck or missing fuel readings are survived", "frames": [ { "lap": 2 }, { "lap": 3 }, { "lap": 4 }, { "fuel_l": null } ],
       "expect": { "fuelL": null, "lapsOfFuel": null, "boxLap": null, "fuelPerLapL": 2.8 } }
   ]

@@ -10,4 +10,14 @@ Until this is done, plans are saved only on the device they were made on.
 6. **Firestore Database > Rules**. Replace everything there with the contents of `firebase/firestore.rules` and choose **Publish**.
 7. **Project settings (gear) > Your apps > Web (`</>`)**. Register an app called `Pit Wall`, without Hosting. Copy the `firebaseConfig` block and paste it to Claude. It is not a secret. Never send the password.
 
+## Live car data (added for the Pit Wall app)
+
+1. In the same `opmo-pit-wall` project: **Databases & Storage > Realtime Database > Create database**. Keep the suggested location (United States) and start in **locked mode**.
+2. Open its **Rules** tab. Replace everything there with the contents of `firebase/database.rules.json` and choose **Publish**.
+3. Copy the address shown on the **Data** tab. It should be `https://opmo-pit-wall-default-rtdb.firebaseio.com`. If it is different, it has to be changed in `helper/cloud.py` and `docs/js/firebase-config.js`.
+
+The free plan allows 100 connections at once and about 360 MB of downloads a day. One person watching the Live page for 24 hours uses about 20 MB.
+
+## Locking someone out
+
 To lock someone out, open **Authentication > Users**, delete the team account, add it again with a new password and share that. Pages already open can keep working for up to an hour.

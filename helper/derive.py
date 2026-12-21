@@ -34,6 +34,12 @@ def _r(value, places):
     return None if value is None else round(value, places)
 
 
+def same_person(sim_name: str, plan_name: str) -> bool:
+    """iRacing says "Ben Example2"; the plan may just say "Ben"."""
+    sim, plan = ({w.strip("0123456789") for w in n.lower().split()} - {""} for n in (sim_name, plan_name))
+    return bool(sim and plan) and (sim <= plan or plan <= sim)
+
+
 class Tracker:
     """Feed it frames in order. `plan` may be swapped for a newer one at any time."""
 
@@ -105,8 +111,7 @@ class Tracker:
         return done
 
     def _planned_use(self, driver: str) -> float | None:
-        name = driver.strip().lower()
-        own = next((d.get("fuelPerLapL") for d in self.plan.get("drivers") or [] if (d.get("name") or "").strip().lower() == name), None)
+        own = next((d.get("fuelPerLapL") for d in self.plan.get("drivers") or [] if same_person(driver, d.get("name") or "")), None)
         return own or (self.plan.get("car") or {}).get("fuelPerLapL")
 
     def _fuel_per_lap(self) -> tuple[float | None, bool]:
