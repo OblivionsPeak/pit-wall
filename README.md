@@ -18,6 +18,8 @@ Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sig
 2. Before driving, pick the race and press **Start**. It only sends while you are in the car, and the next driver's app takes over by itself. It updates itself when it opens, never while it is sending.
 3. Everyone else opens the race on the website and chooses **Live**.
 
+**SimHub:** on any PC with Start pressed, driving or not, the team car's numbers are in SimHub as `External.OpMoPitWall.*` (fuel, laps of fuel, box lap, stint, next driver and more, from driver app 0.3.0). For a ready-made overlay, double-click [OpMo Pit Wall.simhubdash](https://github.com/OblivionsPeak/pit-wall/releases/latest). `simhub/make_overlay.py` builds it.
+
 **Try a demo race** shows how it works without iRacing. Build it with `helper\build.bat`.
 
 Changes save by themselves and everyone sees them. Times show in each person's own time zone.

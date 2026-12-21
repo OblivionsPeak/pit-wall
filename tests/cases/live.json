@@ -6,6 +6,23 @@
     "drivers": [ { "id": "a", "name": "Ann", "fuelPerLapL": null }, { "id": "b", "name": "Ben", "fuelPerLapL": 3.0 } ],
     "stints": [ { "n": 1, "driverId": "a", "startLap": 1, "endLap": 34, "startS": 0, "fuelL": 98 }, { "n": 2, "driverId": "b", "startLap": 35, "endLap": 66, "startS": 3615, "fuelL": 99 } ]
   },
+  "box": {
+   "about": "When to box. record changes the listed fields of start; planned false means the plan has no row for this stint.",
+   "start": {"session": "Race", "lap": 47, "boxLap": 58, "toEnd": false},
+   "row": {"n": 2, "startLap": 35, "endLap": 55},
+   "cases": [
+    {"record": {}, "planned": true, "more": true, "lap": 55, "why": "plan"},
+    {"record": {"boxLap": 52}, "planned": true, "more": true, "lap": 52, "why": "fuel"},
+    {"record": {"lap": 56}, "planned": true, "more": true, "lap": 58, "why": "fuel"},
+    {"record": {"boxLap": null}, "planned": true, "more": true, "lap": 55, "why": "plan"},
+    {"record": {"boxLap": null, "toEnd": true}, "planned": true, "more": false, "lap": null, "why": "finish"},
+    {"record": {"boxLap": 50}, "planned": true, "more": false, "lap": 50, "why": "fuel"},
+    {"record": {"boxLap": 58}, "planned": true, "more": false, "lap": 58, "why": "fuel"},
+    {"record": {"boxLap": null}, "planned": false, "more": true, "lap": null, "why": "unknown"},
+    {"record": {"boxLap": null, "toEnd": true}, "planned": true, "more": true, "lap": 55, "why": "driver"},
+    {"record": {"session": "Practice"}, "planned": true, "more": true, "lap": 58, "why": "fuel"}
+   ]
+  },
   "cases": [
     { "name": "lap to box keeps the reserve", "frames": [ { "lap": 10, "fuel_l": 50 } ],
       "expect": { "boxLap": 25, "lapsOfFuel": 17.9, "fuelPerLapL": 2.8, "measured": false, "stintN": 1, "stintLap": 1, "fuelVsPlanL": null, "state": "driving" } },

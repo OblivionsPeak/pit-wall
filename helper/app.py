@@ -17,8 +17,9 @@ from . import settings, update
 from .cloud import BadPassword, Cloud, Offline
 from .sender import KEEP_MS, Sender, Status
 from .sim import DemoSim, Sim
+from .simhub import Link
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 UPDATE_EVERY_MS = 3_600_000
 SITE = "https://oblivionspeak.github.io/pit-wall/"
 BG, PANEL, LINE, TEXT, DIM, TAN, RED, GREEN = "#0d1117", "#151b23", "#2d3540", "#e8ebef", "#a3adb8", "#c4a87a", "#ff8b84", "#7ee787"
@@ -29,7 +30,7 @@ CLOUD = {"ok": GREEN, "offline": RED, "other driver": TAN, "signed out": RED}
 class App:
     def __init__(self, root: tk.Tk, cloud=None, make_sim=Sim):
         self.root, self.cloud, self.make_sim = root, cloud or Cloud(), make_sim
-        self.saved, self.plans, self.sender = settings.load(), [], None
+        self.saved, self.plans, self.sender, self.link = settings.load(), [], None, None
         self.stop, self.jobs = threading.Event(), queue.Queue()
         self.sender_id = secrets.token_hex(3)
         self.starting, self.new_version, self.quiet_since = False, None, time.monotonic()
@@ -76,7 +77,7 @@ class App:
         grid = tk.Frame(self.main, bg=BG)
         grid.pack(fill="x", pady=12)
         self.rows = {}
-        for i, name in enumerate(("iRacing", "You", "Team link")):
+        for i, name in enumerate(("iRacing", "You", "Team link", "SimHub")):
             self._label(grid, name, DIM).grid(row=i, column=0, sticky="w", padx=(0, 20), pady=2)
             self.rows[name] = self._label(grid, "")
             self.rows[name].grid(row=i, column=1, sticky="w")
@@ -240,7 +241,9 @@ class App:
             self._remember()
             self.stop = threading.Event()
             self.sender = Sender(sim, self.cloud, plan_id, demo=demo, about={"sender": self.sender_id, "app": f"helper {VERSION}"})
-            threading.Thread(target=self.sender.run, args=(self.stop,), daemon=True).start()
+            self.link = Link(self.cloud, plan_id, self.sender)
+            for part in (self.sender, self.link):
+                threading.Thread(target=part.run, args=(self.stop,), daemon=True).start()
             self.start_button.config(text="Stop")
             self.race.config(state="disabled")
             self.say("Demo race running. The team sees it marked as a demo." if demo else "Running. You can minimize this window.")
@@ -257,12 +260,13 @@ class App:
     def _show_status(self):
         s = self.sender.status if self.sender else Status()
         if not self.sender:
-            shown = (("Waiting for Start", DIM), ("", DIM), ("", DIM))
+            shown = (("Waiting for Start", DIM), ("", DIM), ("", DIM), ("", DIM))
         else:
             sent = self.sender.sent_at
             link = s.text or (f"OK, {max(0, round(time.monotonic() - sent))} s ago" if sent and s.car == "in" else "Ready")
             you = ("In the car, sending" if s.cloud == "ok" else "In the car", GREEN) if s.car == "in" else ("Not in the car, nothing is sent", DIM)
-            shown = (SIM[s.sim], you, (link, CLOUD[s.cloud]))
+            simhub = ("Connected", GREEN) if self.link.connected else ("Not running", DIM)
+            shown = (SIM[s.sim], you, (link, CLOUD[s.cloud]), simhub)
             if s.cloud == "signed out":
                 self.finish()
                 self.say("Sign in again. The team password may have changed.", RED)

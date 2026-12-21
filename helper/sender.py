@@ -40,11 +40,16 @@ class Sender:
         self.about = about or {}
         self.status = Status()
         self.sent_at = None
+        self.current = None             # (record, clock time) while our driver is the one in the car
         self._plan, self._plan_at = None, None
         self._tracker, self._record, self._since = None, None, None
         self._silent = False            # someone newer is in the car: stay quiet until our driver gets in again
         self._next_send = self._next_check = 0.0
         self._laps = deque()
+
+    @property
+    def plan(self):
+        return self._plan
 
     def step(self) -> Status:
         try:
@@ -85,15 +90,17 @@ class Sender:
             self._next_check = now + CHECK_EVERY_S
             self._silent, self._since = not self._may_take(frame, self.cloud.live(self.plan_id)), None
         if self._silent:
+            self.current = None
             self.status.cloud, self.status.text = "other driver", self._why
             return
+        self.current = self._record, now
         if not due:
             return
         self._next_send = now + SEND_EVERY_S
         try:
             self._since = self.cloud.send(self.plan_id, self._record, self._since)
         except NotCurrent:
-            self._silent, self._why = True, "Another driver is sending"
+            self._silent, self._why, self.current = True, "Another driver is sending", None
             self._next_check = now + CHECK_EVERY_S
             self.status.cloud, self.status.text = "other driver", self._why
             return
@@ -134,6 +141,7 @@ class Sender:
             self._plan = self._tracker.plan = plan
 
     def _got_out(self):
+        self.current = None
         if self._record and not self._silent and self._since is not None:
             try:
                 self.cloud.send(self.plan_id, {**self._record, "state": "out"}, self._since)
