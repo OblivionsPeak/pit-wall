@@ -19,7 +19,7 @@ from .sender import KEEP_MS, Sender, Status
 from .sim import DemoSim, Sim
 from .simhub import Link
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 UPDATE_EVERY_MS = 3_600_000
 SITE = "https://oblivionspeak.github.io/pit-wall/"
 BG, PANEL, LINE, TEXT, DIM, TAN, RED, GREEN = "#0d1117", "#151b23", "#2d3540", "#e8ebef", "#a3adb8", "#c4a87a", "#ff8b84", "#7ee787"

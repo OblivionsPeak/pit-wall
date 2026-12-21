@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the plugin's code outside SimHub, for tests/helper/test_plugin.py. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <SimHub Condition="'$(SimHub)' == ''">C:\Program Files (x86)\SimHub\</SimHub>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\plugin\OpMoPitWall.SimHub.csproj" />
+    <Reference Include="iRacingSDK"><HintPath>$(SimHub)iRacingSDK.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(SimHub)Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>

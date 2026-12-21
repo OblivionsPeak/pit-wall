@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>OpMoPitWall.SimHub</AssemblyName>
+    <RootNamespace>OpMoPitWall</RootNamespace>
+    <!-- The same number as VERSION in helper/app.py: both ship in one release. -->
+    <Version>0.4.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <SimHub Condition="'$(SimHub)' == ''">C:\Program Files (x86)\SimHub\</SimHub>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="GameReaderCommon"><HintPath>$(SimHub)GameReaderCommon.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SimHub.Plugins"><HintPath>$(SimHub)SimHub.Plugins.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SimHub.Logging"><HintPath>$(SimHub)SimHub.Logging.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="iRacingSDK"><HintPath>$(SimHub)iRacingSDK.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(SimHub)Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="log4net"><HintPath>$(SimHub)log4net.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MahApps.Metro"><HintPath>$(SimHub)MahApps.Metro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.IO.Compression" />
+    <EmbeddedResource Include="..\OpMo Pit Wall.simhubdash" LogicalName="overlay" />
+    <EmbeddedResource Include="icon.png" LogicalName="icon" />
+  </ItemGroup>
+</Project>

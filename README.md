@@ -18,13 +18,21 @@ Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sig
 2. Before driving, pick the race and press **Start**. It only sends while you are in the car, and the next driver's app takes over by itself. It updates itself when it opens, never while it is sending.
 3. Everyone else opens the race on the website and chooses **Live**.
 
-**SimHub:** on any PC with Start pressed, driving or not, the team car's numbers are in SimHub as `External.OpMoPitWall.*` (fuel, laps of fuel, box lap, stint, next driver and more, from driver app 0.3.0). For a ready-made overlay, double-click [OpMo Pit Wall.simhubdash](https://github.com/OblivionsPeak/pit-wall/releases/latest). `simhub/make_overlay.py` builds it.
+**SimHub users can skip the driver app** and use the plugin, which does the same job from SimHub's left menu:
 
-**Try a demo race** shows how it works without iRacing. Build it with `helper\build.bat`.
+1. Download `OpMoPitWall.SimHub.dll` from the [same page](https://github.com/OblivionsPeak/pit-wall/releases/latest). Right-click it, choose **Properties**, tick **Unblock** if it's there, and press OK.
+2. Close SimHub, put the file in SimHub's folder (usually `C:\Program Files (x86)\SimHub`), and start SimHub. Say yes when it asks to turn on the new plugin and show it in the left menu.
+3. Open **OpMo Pit Wall** in the left menu, sign in, pick the race and press **Start**.
+
+It updates itself; a new version is used from the next time SimHub starts. If the driver app is open too, the plugin rests so only one of them sends.
+
+Either way, on any PC with Start pressed, driving or not, the team car's numbers are in SimHub as `External.OpMoPitWall.*` (fuel, laps of fuel, box lap, stint, next driver and more). The plugin brings an overlay, **OpMo Pit Wall**, under Dash Studio; with the driver app, double-click [OpMo Pit Wall.simhubdash](https://github.com/OblivionsPeak/pit-wall/releases/latest) to add it. `simhub/make_overlay.py` builds it.
+
+**Try a demo race** shows how it works without iRacing. Build the app with `helper\build.bat` and the plugin with `dotnet build simhub\plugin -c Release`. Both carry the same version number and ship in one `live-v` release.
 
 Changes save by themselves and everyone sees them. Times show in each person's own time zone.
 
-Tests: `node --test tests/web/*.test.mjs`, and `tests/web/ui_check.py` for the page in Chrome (needs Playwright for Python). Database setup: `firebase/SETUP.md`.
+Tests: `node --test tests/web/*.test.mjs`, and `tests/web/ui_check.py` for the page in Chrome (needs Playwright for Python). `tests/helper` covers the driver app, and checks that the plugin gives the same answers (needs SimHub and the .NET SDK). Database setup: `firebase/SETUP.md`.
 
 ## Local live app
 
