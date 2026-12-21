@@ -9,9 +9,9 @@ const COLORS = ["#6cb6ff", "#ffb454", "#7ee787", "#e58fd8", "#5ed3d0", "#f0e06a"
 const L_PER_GAL = 3.785411784;
 const HOUR_MS = 3600000;
 
-export function newDriver(plan, name = "") {
+function newDriver(plan) {
   const color = COLORS.find(c => !plan.drivers.some(d => d.color === c)) ?? COLORS[plan.drivers.length % COLORS.length];
-  return { id: `d${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`, name, color, lapTimeS: null, fuelPerLapL: null, maxInRow: null, unavailable: [] };
+  return { id: `d${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`, name: "", color, lapTimeS: null, fuelPerLapL: null, maxInRow: null, unavailable: [] };
 }
 
 const number = text => (text.trim() === "" || !Number.isFinite(Number(text)) ? null : Number(text));

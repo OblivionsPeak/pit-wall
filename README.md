@@ -6,7 +6,7 @@
 
 Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sign in with the team password.
 
-1. **New race**, or **From the signup page** to bring in the drivers who signed up.
+1. **New race**.
 2. Enter the start, hours, lap time, fuel per lap, tank and pit stop time. The stints appear as you type.
 3. Add drivers, then drag across the hours each one can't drive.
 4. Pick a driver for any stint to change it. That stint stays locked when the rest changes.

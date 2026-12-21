@@ -139,3 +139,9 @@ export function replanProblem(plan, stints, { n, lap, timeS }) {
   if (!Number.isFinite(timeS) || timeS <= before.startS || timeS >= plan.raceMinutes * 60) return "Race time should be after the last stint started and before the finish.";
   return null;
 }
+
+/** The plan with its worked-out stints, for programs that can't work them out themselves. */
+export function withStints(plan) {
+  const stints = buildStints(plan).stints.map(({ n, driverId, startLap, endLap, startS, fuelL }) => ({ n, driverId, startLap, endLap, startS, fuelL }));
+  return { ...plan, stints };
+}

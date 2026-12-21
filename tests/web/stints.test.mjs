@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newPlan, checkPlan, lapsPerTank } from "../../docs/lib/plan.js";
-import { buildStints } from "../../docs/lib/stints.js";
+import { buildStints, withStints } from "../../docs/lib/stints.js";
 
 const base = (over = {}, car = {}) => ({
   ...newPlan(), raceMinutes: 120, startUtc: Date.UTC(2027, 0, 23, 18),
@@ -60,4 +60,12 @@ test("the flag always falls after the last lap, for any pace", () => {
     const { stints } = buildStints(base({ raceMinutes: 360 }, { lapTimeS, pitLossS: 45 }));
     assert.ok(stints.at(-1).endS >= 21600, `lap ${lapTimeS} ends at ${stints.at(-1).endS}`);
   }
+});
+
+test("stints are saved with the plan for the car app to read", () => {
+  const plan = base(), saved = withStints(plan);
+  assert.equal(saved.stints.length, 4);
+  assert.deepEqual(saved.stints[0], { n: 1, driverId: "a", startLap: 1, endLap: 19, startS: 0, fuelL: 60 });
+  assert.equal(plan.stints, undefined);
+  assert.deepEqual(withStints(base({}, { tankL: null })).stints, []);
 });

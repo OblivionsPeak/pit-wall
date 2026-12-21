@@ -2,6 +2,7 @@
 import { FIREBASE_CONFIG } from "./firebase-config.js";
 import { makeStore } from "./store.js";
 import { createAutosave } from "./autosave.js";
+import { withStints } from "../lib/stints.js";
 import { el } from "./dom.js";
 import { racesView } from "./races-view.js";
 import { planView } from "./plan-view.js";
@@ -60,7 +61,7 @@ function showPlan(id) {
   const start = plan => {
     if (!session) {
       session = createAutosave({
-        plan, save: (p, rev) => store.savePlan(id, p, rev),
+        plan, save: (p, rev) => store.savePlan(id, withStints(p), rev),
         onState: s => { session.state = s; session.show?.(s); drawNotice(); }, onAdopt: () => session.redraw?.(),
       });
       open.set(id, session);
@@ -68,6 +69,7 @@ function showPlan(id) {
     session.show = setStatus;
     session.redraw = () => view.draw();
     view = planView(app, session);
+    if (!session.plan.stints) session.changed();        // saved before stints were stored
     if (!session.dirty()) setStatus("saved");
     else if (session.state === "clash") setStatus("clash");
     else session.changed();

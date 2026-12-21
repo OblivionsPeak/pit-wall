@@ -31,12 +31,6 @@ addEventListener('online',()=>subs.forEach(f=>f()));
 export const onSnapshot=(r,o,cb)=>{const f=()=>{const d=load();cb(r.all?{metadata,empty:!Object.keys(d).length,docs:Object.entries(d).map(([i,x])=>snap(i,x))}:snap(r.id,d[r.id]))};subs.add(f);f();return()=>subs.delete(f)};
 export const runTransaction=async(d,fn)=>{if(window.offlineTest)throw{code:'unavailable'};return fn({get:async r=>snap(r.id,load()[r.id]),set:(r,x)=>put({...load(),[r.id]:x})})};
 """
-SIGNUP = {
-    "endurance_races": {"documents": [{"name": "x/r1", "fields": {"track": {"stringValue": "Watkins Glen"}, "format": {"stringValue": "6hrs of the Glen"},
-        "dateStart": {"timestampValue": "2027-06-19T12:00:00Z"}, "cars": {"arrayValue": {"values": [{"mapValue": {"fields": {"id": {"stringValue": "c1"}, "name": {"stringValue": "Team Red"}}}}]}}}}]},
-    "endurance_registrations": {"documents": [{"name": "x/a", "fields": {"raceId": {"stringValue": "r1"}, "carId": {"stringValue": "c1"}, "name": {"stringValue": "Ann Example"}}}]},
-}
-
 
 def shot(page, name):
     if SHOTS:
@@ -49,7 +43,6 @@ class Site:
         self.url, self.errors, self.team = url, [], team
         self.browser = play.chromium.launch(channel="chrome")
         self.ctx = self.browser.new_context(viewport={"width": options.pop("width", 1400), "height": 900}, timezone_id="America/New_York", **options)
-        self.ctx.route("https://firestore.googleapis.com/**", lambda r: r.fulfill(json=next(v for k, v in SIGNUP.items() if k in r.request.url), headers={"access-control-allow-origin": "*"}))
         config = "{projectId:'x'}" if team else "null"
         self.ctx.route("**/js/firebase-config.js", lambda r: r.fulfill(content_type="text/javascript", body=f"export const FIREBASE_CONFIG={config}"))
         if team:
@@ -99,8 +92,12 @@ def device(play, url):
     expect(rows(page).nth(0)).to_contain_text("Sat 13:30")
     expect(status(page)).to_have_text("Saved on this device only")
     shot(page, "plan-desktop")
+    # A plan saved before stints were stored gains them when opened.
+    page.evaluate("""() => { const k = 'opmo-pitwall.plans', all = JSON.parse(localStorage[k]);
+        for (const p of Object.values(all)) delete p.stints; localStorage[k] = JSON.stringify(all); }""")
     page.reload()
     expect(rows(page)).to_have_count(24)
+    page.wait_for_function("Object.values(JSON.parse(localStorage['opmo-pitwall.plans']))[0].stints?.length === 24")
     expect(page.get_by_label("Driver 2 name", exact=True)).to_have_value("Ben")
 
     # Picking a driver locks the stint through later changes; three in a row is allowed.
@@ -189,17 +186,6 @@ def device(play, url):
     s.done()
 
 
-def signup(play, url):
-    s = Site(play, url); page = s.open()
-    page.get_by_role("button", name="From the signup page").click()
-    page.get_by_label("Signed-up race", exact=True).select_option(index=0)
-    page.get_by_label("Car", exact=True).select_option(label="Team Red")
-    page.get_by_role("button", name="Create plan").click()
-    expect(page.get_by_label("Driver 1 name", exact=True)).to_have_value("Ann Example")
-    expect(page.get_by_label("Hours", exact=True)).to_have_value("6")
-    s.done()
-
-
 def phone(play, url):
     s = Site(play, url, width=390, has_touch=True, is_mobile=True); page = s.open()
     new_race(page)
@@ -283,7 +269,7 @@ def run(check):
         server.shutdown()
 
 
-with ThreadPoolExecutor(4) as pool:
-    results = list(pool.map(run, [device, signup, phone, team]))
+with ThreadPoolExecutor(3) as pool:
+    results = list(pool.map(run, [device, phone, team]))
 print("\n".join(results))
 sys.exit(any(r.startswith("FAIL") for r in results))
