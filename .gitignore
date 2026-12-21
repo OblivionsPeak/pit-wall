@@ -5,3 +5,4 @@ dist/
 *.spec
 *.log
 .venv-test/
+.venv-build/

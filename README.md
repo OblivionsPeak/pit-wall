@@ -15,7 +15,7 @@ Shared stint planning for the OpMo Endurance Team, for races up to 48 hours. Sig
 ### Live car
 
 1. Each driver downloads **[OpMoPitWall.exe](https://github.com/OblivionsPeak/pit-wall/releases/latest)** and signs in with the team password. Windows may warn because it isn't signed: *More info > Run anyway*.
-2. Before driving, pick the race and press **Start**. It only sends while you are in the car, and the next driver's app takes over by itself.
+2. Before driving, pick the race and press **Start**. It only sends while you are in the car, and the next driver's app takes over by itself. It updates itself when it opens, never while it is sending.
 3. Everyone else opens the race on the website and chooses **Live**.
 
 **Try a demo race** shows how it works without iRacing. Build it with `helper\build.bat`.

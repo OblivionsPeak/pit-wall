@@ -13,12 +13,13 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk
 
-from . import settings
+from . import settings, update
 from .cloud import BadPassword, Cloud, Offline
 from .sender import KEEP_MS, Sender, Status
 from .sim import DemoSim, Sim
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+UPDATE_EVERY_MS = 3_600_000
 SITE = "https://oblivionspeak.github.io/pit-wall/"
 BG, PANEL, LINE, TEXT, DIM, TAN, RED, GREEN = "#0d1117", "#151b23", "#2d3540", "#e8ebef", "#a3adb8", "#c4a87a", "#ff8b84", "#7ee787"
 SIM = {"on": ("Running", GREEN), "off": ("Not running", DIM)}
@@ -31,6 +32,7 @@ class App:
         self.saved, self.plans, self.sender = settings.load(), [], None
         self.stop, self.jobs = threading.Event(), queue.Queue()
         self.sender_id = secrets.token_hex(3)
+        self.starting, self.new_version, self.quiet_since = False, None, time.monotonic()
         self._build()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self._pump)
@@ -43,7 +45,7 @@ class App:
     # ---- layout -----------------------------------------------------------------
     def _build(self):
         root = self.root
-        root.title("OpMo Pit Wall")
+        root.title(f"OpMo Pit Wall {VERSION}")
         root.configure(bg=BG, padx=18, pady=14)
         root.resizable(False, False)
         style = ttk.Style(root)
@@ -118,7 +120,34 @@ class App:
                 logging.getLogger("pitwall").exception("window step failed")
                 self.say("Something went wrong. Try that again.", RED)
         self._show_status()
+        if self.new_version and self._idle():
+            return self._install_update()
         self.root.after(300, self._pump)
+
+    # ---- updating ---------------------------------------------------------------------
+    def check_updates(self):
+        """Looks now and every hour. A version already fetched waits until nothing is being sent."""
+        self.work(lambda: update.fetch(VERSION, sys.executable), self._update_fetched)
+
+    def _update_fetched(self, version, _error):
+        self.new_version = version          # a failed check is in the log; the driver can carry on without it
+        if not version:
+            self.root.after(UPDATE_EVERY_MS, self.check_updates)
+
+    def _idle(self) -> bool:
+        """Long enough after Stop for the goodbye record, and not while someone types the password."""
+        return not self.sender and not self.starting and not self.password.get() and time.monotonic() - self.quiet_since > 3
+
+    def _install_update(self):
+        version, self.new_version = self.new_version, None
+        try:
+            update.install(sys.executable)
+        except OSError:
+            logging.getLogger("pitwall").exception("update failed")
+            self.say(f"Version {version} is out, but it couldn't be installed. Download it from the website's Live page.", RED)
+            self.root.after(300, self._pump)
+            return
+        self.close()
 
     # ---- signing in --------------------------------------------------------------------
     def show_sign_in(self):
@@ -188,6 +217,7 @@ class App:
             return
         self.start_button.config(state="disabled")
         self.demo_button.config(state="disabled")
+        self.starting = True
         self.say("Starting...")
 
         def prepare():
@@ -201,6 +231,7 @@ class App:
             return DemoSim(plan)
 
         def ready(sim, error):
+            self.starting = False
             self.start_button.config(state="normal")
             if error:
                 self.demo_button.config(state="normal")
@@ -217,7 +248,7 @@ class App:
 
     def finish(self):
         self.stop.set()
-        self.sender = None
+        self.sender, self.quiet_since = None, time.monotonic()
         self.start_button.config(text="Start")
         self.demo_button.config(state="normal")
         self.race.config(state="readonly")
@@ -256,8 +287,16 @@ def main():
         Cloud()
         return 0
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW(None, False, "OpMoPitWallHelper")
-    if ctypes.get_last_error() == 183:          # already exists
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    give_up = time.monotonic() + (20 if "--updated" in sys.argv else 0)      # the version before this one may still be closing
+    while True:
+        only_me = kernel.CreateMutexW(None, False, "OpMoPitWallHelper")
+        taken = ctypes.get_last_error() == 183          # already exists
+        if not taken or time.monotonic() > give_up:
+            break
+        kernel.CloseHandle(ctypes.c_void_p(only_me))
+        time.sleep(0.3)
+    if taken:
         ctypes.windll.user32.MessageBoxW(None, "OpMo Pit Wall is already running.", "OpMo Pit Wall", 0x40)
         return 1
     settings.FOLDER.mkdir(parents=True, exist_ok=True)
@@ -266,6 +305,10 @@ def main():
     logging.getLogger("pitwall").addHandler(handler)
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
     root = tk.Tk()
-    App(root)
+    app = App(root)
+    if getattr(sys, "frozen", False):
+        threading.Thread(target=update.clean_up, args=(sys.executable,), daemon=True).start()
+        if "--updated" not in sys.argv:         # so a release with the wrong number inside can't restart forever
+            app.check_updates()
     root.mainloop()
     return 0

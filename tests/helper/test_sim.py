@@ -37,6 +37,21 @@ def test_missing_information_is_blank_not_a_crash():
     assert frame({"LapLastLapTime": -1.0, "PlayerCarPosition": 0}).last_lap_s is None
 
 
+def test_empty_names_in_the_session_information():
+    """iRacing sends Initials: "" for many drivers; pyirsdk before 1.3.8 crashed on it every second."""
+    import mmap
+    import irsdk
+    text = b'---\nWeekendInfo:\n SubSessionID: 1\n\nDriverInfo:\n Drivers:\n - CarIdx: 7\n   UserName: Ann Example\n   AbbrevName: ""\n   Initials: ""\n\n...\n'
+    with mmap.mmap(-1, 1024) as memory:
+        memory[112:112 + len(text)] = text
+        for at, value in ((0, 2), (4, 1), (12, 1), (16, len(text)), (20, 112), (32, 1)):
+            memory[at:at + 4] = value.to_bytes(4, "little")
+        ir = irsdk.IRSDK()
+        ir._shared_mem, ir._header, ir.is_initialized = memory, irsdk.Header(memory), True
+        assert frame(info={"DriverInfo": ir["DriverInfo"]}).driver == "Ann Example"
+        ir._shared_mem = ir._header = None
+
+
 def test_demo_runs_through_a_stop_and_a_driver_change():
     stints = [{"n": 1, "driverId": "a", "startLap": 1, "endLap": 34, "startS": 0, "fuelL": 98},
               {"n": 2, "driverId": "b", "startLap": 35, "endLap": 68, "startS": 3615, "fuelL": 98}]
